@@ -17,7 +17,7 @@ Three additions to our project. Keep everything we've built; propose the changes
 
 3. EMPLOYER-READY README
 Rewrite README.md so a hiring manager understands the project in two minutes:
-- One-line pitch, honest status badges (shields.io), and a "fictional company, simulated data" banner if that applies.
+- Two-line description, at most four factual badges (shields.io), and a "fictional company, simulated data" note if that applies. No emojis.
 - The problem, the success metric, and what the app does (a table: users vs staff).
 - Mermaid diagrams that render on GitHub in light and dark mode (set explicit fill and text colours):
   a) architecture at a glance, with trust boundaries as red dashed groups and the AI zone shown;
@@ -25,7 +25,7 @@ Rewrite README.md so a hiring manager understands the project in two minutes:
   c) a sequence diagram of the chatbot refusing a prompt-injection or cross-tenant question;
   d) a sequence diagram of the main business flow end to end;
   e) "production design, demo deployment": one codebase, environment profiles, security identical in all;
-  f) delivery progress (done / next / to do), plus a requirements-by-type pie chart if we have IDs.
+- Use tables, not charts, for delivery progress (Stage | Method | Status) and requirements (Type | Count | Examples).
 - A technology table (workload, technology, why), a security-by-design table (control, how it works, requirement ID), a repository tree, and links to the full docs.
 - Before you finish, render every Mermaid block to check for errors, and fix any text that wraps or overlaps.
 - Honesty: describe it as "designed for production, built by me, deployed on demand for demonstration". Never claim real customers, traffic, uptime or a penetration test that didn't happen. No secrets, internal hostnames or personal data anywhere.
