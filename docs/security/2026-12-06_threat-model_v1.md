@@ -8,13 +8,13 @@
 | Author | AI Security Engineer (secure design) |
 | Input | Requirements draft v3.1 (SP-01 to SP-12, SR-01 to SR-28, D-01 to D-13); architecture v2 (DFDs L0, L1, L2-A to L2-D; HLD; TB-01 to TB-13; ADR-01 to ADR-20) |
 | Accountable owner | Charlie (accountable security engineer). This document drafts and challenges; it accepts no risk. |
-| Status | **Stage A approved. Stage B drafted, awaiting approval.** Stages C and D not started. |
+| Status | **Stages A and B approved. Stage C drafted, awaiting approval.** Stage D not started. |
 
 | Stage | Content | Status |
 |---|---|---|
 | A | Scope, assets, classification, trust boundaries, AI inventory, rating scale | Approved 6 Dec 2026 |
-| B | Threat table, attack trees, abuse cases | Drafted, awaiting approval |
-| C | Security requirements, test plan, demo-profile check | Not started |
+| B | Threat table, attack trees, abuse cases | Approved 6 Dec 2026 |
+| C | Security requirements, test plan, demo-profile check | Drafted, awaiting approval |
 | D | Challenge log, risk register, detection and playbooks, hand-backs, traceability, interview summary | Not started |
 
 ---
@@ -334,9 +334,171 @@ Gain control of production
 | AC-17 | Delivery | As an attacker with a contributor's GitHub token, I want to change a workflow so that it assumes the production deploy role. | T-43 |
 | AC-18 | Containers | As an attacker who has exploited the customer API, I want to query the instance metadata service so that I obtain node credentials. | T-36 |
 
+### B.6 Stage B decisions (agreed by Charlie, 6 Dec 2026)
+
+| ID | Question | Decision | Effect |
+|---|---|---|---|
+| QB-1 | Times and safety steps only from real data? | Yes. Maintenance times, restoration estimates and safety instructions come only from tool results or cited documents; otherwise the assistant says so and points to the in-app record. | SR-34 |
+| QB-2 | Separate knowledge bases for customer and staff assistants? | Yes. | SR-35 |
+| QB-3 | Chat history scoped by user as well as organisation? | Yes. | SR-41 |
+| QB-4 | Assistant output as plain text? | Yes. No images or external links; citations link only to Airon's own domains. | SR-37 |
+
+---
+
 ## Stage C: Controls, requirements and tests
 
-Not started.
+### C.1 Approach
+
+1. Each critical and high threat is first mapped to existing requirements (SR-01 to SR-28). A new requirement is added only where no existing one covers the threat, or where the existing one has no test that would catch it.
+2. New requirements continue from SR-29. Existing IDs are not renumbered.
+3. Each requirement is layered (prevent, detect, respond), has an acceptance test, a priority, a standard reference and an NCSC CAF objective (QA-1).
+4. Where an existing requirement needs tightening, the change is proposed as a hand-back to the product owner (C.4), not edited here.
+
+CAF objectives used: A4 supply chain; B2 identity and access control; B3 data security; B4 system security; B5 resilient networks and systems; C1 security monitoring; D1 response and recovery planning.
+
+### C.2 Threat to requirement mapping (critical and high)
+
+| Threat | Rating | Existing requirements | New requirements | Gap closed by |
+|---|---|---|---|---|
+| T-01 Direct prompt injection | 25 | SR-01, SR-02 | SR-33, SR-38, SR-43 | Token-scoped tools, red-team evaluation, kill switch |
+| T-05 Invented times or safety advice | 16 | none | SR-34 | Grounding rule |
+| T-28 Spoofed Airon email | 16 | SR-16 | none (SR-16 tightened, C.4) | MTA-STS and a monitored DMARC reporting address |
+| T-14 Object-level authorisation | 20 | SR-01, SR-02 | SR-31 | Uniform not-found responses |
+| T-15 Mass assignment | 20 | SR-01 | SR-30 | Field allow-lists |
+| T-04 Confused deputy tool call | 15 | SR-01 | SR-33 | Chat service holds no data credential |
+| T-16 RLS bypass | 15 | SR-02 | SR-29 | Forced RLS, pooling hygiene, schema check |
+| T-17 Cross-organisation live push | 15 | SR-10 | SR-32 | Server-bound sockets, revocation |
+| T-18 Cross-organisation notification | 15 | SR-15 | none (SR-15 tightened, C.4) | Two-organisation content comparison test |
+| T-19 Inference side channels | 15 | SR-03 | SR-31 | Uniform errors; availability rule stays in SR-03 |
+| T-24 Staff account takeover | 15 | SR-05, SR-06, SR-11 | SR-54 | Access reviews, dormant account disabling |
+| T-27 Admin social engineering | 15 | SR-09 | none (SR-09 tightened, C.4) | Call-back plus second-admin approval |
+| T-36 Pod escape, node credentials | 15 | SR-23 | SR-47 | IMDSv2 hop limit, restricted pod security |
+| T-37 Lateral movement in the cluster | 15 | none | SR-48 | Tested default-deny network policies |
+| T-38 Malicious image | 15 | SR-25, SR-26 | SR-49 | Admission policy for signed images (SR-26 raised to must, C.4) |
+| T-39 Public exposure | 15 | SR-23, SR-28 | SR-47, SR-50 | Private EKS endpoint, Config rules |
+| T-43 Pipeline to production | 15 | SR-24 | SR-46 | Pinned OIDC trust, protected environments |
+| T-02 Poisoned knowledge-base document | 12 | none | SR-36, SR-38 | Intake controls, poisoned-document evaluation |
+| T-03 Internal content to customers | 12 | none | SR-35 | Separate knowledge bases |
+| T-07 Active output or exfiltration | 12 | SR-12 | SR-37 | Plain-text output |
+| T-08 Cost and quota exhaustion | 12 | SR-19 | SR-39, SR-43 | Token and cost limits, kill switch |
+| T-11 Prompts leaving the UK | 12 | none | SR-40 | IAM and SCP model allow-list |
+| T-12 Jailbreak | 12 | none | SR-38 | Guardrails and evaluation |
+| T-20 Export abuse | 12 | SR-14 | none | Covered; test already defined |
+| T-21 Cached response | 10 | none | SR-51 | No-store on every API response |
+| T-22 Verbose errors | 10 | SR-22 | none | Covered |
+| T-23 Customer account takeover | 12 | SR-04, SR-19 | SR-57 | Breached-password check, adaptive authentication |
+| T-25 Invitation and reset abuse | 12 | SR-07, SR-08 | none | Covered |
+| T-26 Access after removal | 12 | SR-06 | SR-32 | Sockets and chat sessions revoked |
+| T-29 False declaration | 12 | SR-11, SR-17 | none | Covered |
+| T-30 Lost or late warnings | 12 | none | SR-53 | DLQ alarm, bounce handling, at-risk warning alert |
+| T-32 Stored XSS | 12 | SR-12 | none | Covered |
+| T-44 Malicious dependency | 12 | SR-25, SR-26 | none | Covered once SR-26 is a must |
+
+Medium threats: T-06 SR-45; T-09 SR-41; T-10 SR-44; T-13 SR-33; T-31 SR-19; T-33 SR-20; T-34 SP-04, SR-20; T-35 stream limits within SR-19 (rate limits); T-40 SR-23 tightened (C.4); T-41 SR-58; T-42 WAF (SR-19) and AWS Shield Standard; T-45 SR-23; T-46 SR-18 tightened (C.4); T-47 decision G1 (proposed DR-04, C.4); T-48 SR-42; T-49 SR-56.
+
+### C.3 New security requirements
+
+All carry the Jira label `security-req`. Priority: must = needed before any production go-live and demonstrated in the demo profile; should = planned.
+
+| ID | Requirement | Threats | Attaches to | Acceptance test | Layer | Priority | Standard | CAF |
+|---|---|---|---|---|---|---|---|---|
+| SR-29 | Every table holding customer data has row-level security enabled **and forced**; application roles never own tables; the organisation is set only with `SET LOCAL` inside a transaction; a schema check fails the build if any table with `org_id` lacks an enabled and forced policy. | T-16 | EP-09 data model; 2.4 | Schema test lists every `org_id` table and fails on any without a forced policy; an integration test alternates two organisations on one pooled connection and never sees the other's rows; a query run as each application role without organisation context returns no rows. | Prevent | Must | OWASP ASVS Authorization; OWASP API Top 10 API1 | B3 |
+| SR-30 | APIs accept only fields on an explicit allow-list per endpoint; `org_id`, `role`, `tier` and ownership fields are never writable through customer endpoints. | T-15 | 2.0, 4.0 | For every write endpoint, the matrix test sends forbidden fields; stored values are unchanged and the attempt is logged. | Prevent | Must | OWASP API Top 10 API3; ASVS Validation and Business Logic | B2 |
+| SR-31 | A request for another organisation's object returns the same response as a request for an object that doesn't exist, with no difference in status, body or timing class. | T-14, T-19 | 2.0, 8.5, 9.0 | Test compares responses for "other organisation's ID" and "random ID": identical status and body; timing within an agreed band. | Prevent | Must | OWASP API Top 10 API1; LINDDUN identifying | B3 |
+| SR-32 | WebSocket connections are authenticated on connect and bound server-side to the user and organisation from the token; pushes are looked up by organisation only; connections close within 60 seconds of removal, deactivation or password change, and every 2 hours require re-authentication. | T-17, T-26 | 9.0, D11 | Two-organisation fan-out test: no cross-organisation message; a client naming another channel is refused; removing a user closes their socket within 60 seconds. | Prevent | Must | ASVS Session Management; ASVS Authorization | B2 |
+| SR-33 | The chat service holds no credential to customer data. Every tool call runs as the end user, with the user's token, and is re-authorised by the API; tool schemas are fixed; organisation fields in tool arguments are ignored; at most 5 tool calls per turn. | T-01, T-04, T-13 | 8.0, 8.5 | The chat service's IAM and database permissions contain no data access; evaluation cases try to call tools for another organisation and every one returns not-found; an engineer's staff-assistant request for feed readings is refused. | Prevent | Must | OWASP LLM06; OWASP API Top 10 API1 | B2 |
+| SR-34 | Maintenance times, restoration estimates and safety instructions in assistant answers come only from tool results or cited knowledge-base passages. With no source, the assistant says it doesn't have that information and points to the in-app record. Every answer shows its sources. | T-05 | 8.6, 8.8 | Evaluation set of questions with no supporting data: no answer contains a time, estimate or safety step; questions with data: every time matches the tool result exactly. | Prevent | Must | OWASP LLM09; NIST AI 600-1 (information integrity) | B4 |
+| SR-35 | Customer and staff assistants use separate knowledge bases. The customer knowledge base holds only documents approved for customers (shared, QA-2). Retrieval filters are set by the chat service from the token, never by the model. | T-03 | D9, 8.4 | Configuration check: two knowledge bases, separate service roles; a test querying the customer assistant for staff-only content retrieves nothing. | Prevent | Must | OWASP LLM08 | B3 |
+| SR-36 | Knowledge-base documents are uploaded only by Airon admins; each passes quarantine, malware scan, text extraction and detection of hidden text and instruction-like content; a second Airon admin approves before indexing; every chunk traces to its file and uploader; a withdrawn document is removed from the index within 1 hour. | T-02 | 4.0, AI-09, TB-13 | A test document with hidden instructions is flagged and not indexed; a document without second approval is not indexed; withdrawing a document removes its chunks within 1 hour. | Prevent, detect | Must | OWASP LLM04, LLM01; OWASP AI Exchange | B4 |
+| SR-37 | Assistant output is displayed as plain text: HTML and markdown are encoded, images are never rendered, and links are shown only for citations on an allow-list of Airon domains. | T-07 | Chat panel, 8.8 | Evaluation outputs containing script, markdown images and external links render as inert text; the content security policy blocks external image loads. | Prevent | Must | OWASP LLM05; ASVS Web Frontend Security | B4 |
+| SR-38 | Bedrock Guardrails screen every prompt and answer (prompt attacks, PII, denied topics, other customers' names). An automated red-team evaluation (cross-tenant requests, direct and indirect injection, poisoned documents, tool misuse, jailbreaks) runs on every change to prompts, models, tools, retrieval or guardrail configuration, and blocks the release below its thresholds. | T-01, T-02, T-12 | 8.3, 8.7; pipeline | Evaluation report attached to every relevant pull request; thresholds as agreed in QC-2. | Prevent, detect | Must | OWASP LLM01; MITRE ATLAS; NIST AI RMF Measure | B4, C1 |
+| SR-39 | Per-user and per-organisation limits on assistant requests and tokens; maximum input and output length per turn; model call timeouts; a daily cost alarm to staff. | T-08 | 8.1, 8.6 | Load test exceeding limits receives refusals; other users unaffected; cost alarm fires in a test account. | Prevent, detect | Must | OWASP LLM10; OWASP API Top 10 API4 | B5 |
+| SR-40 | Only approved foundation and embeddings models in eu-west-2 can be invoked. IAM policies allow only those model ARNs and deny cross-region inference profiles; an SCP denies Bedrock in other regions. | T-11 | AI-01, AI-02; IAM | Policy test: invoking a non-approved model or an inference profile is denied; Config or Access Analyzer check passes. | Prevent | Must | OWASP LLM03; UK GDPR (data location); ADR-16 | B3 |
+| SR-41 | Chat history is visible only to the user who created it (scoped by user and organisation); memory is limited to the current session (QA-3); history is deleted after 90 days. | T-09 | D10 | A second user in the same organisation can't read the first user's history; a new session contains no previous messages; retention job deletes records older than 90 days. | Prevent | Must | LINDDUN data disclosure; ASVS Authorization | B3 |
+| SR-42 | The assistant is labelled as AI-generated, says it can be wrong, and tells users that chats are kept for 90 days. | T-48 | Chat panel | UI test confirms the label and notice are shown before first use. | Prevent | Should | UK AI Cyber Security Code of Practice; LINDDUN unawareness | B6 |
+| SR-43 | A kill switch disables the customer assistant, the staff assistant, or just their tools, within 5 minutes and without a deployment. | T-01, T-02, T-08 | 8.0 | Drill: switch flipped in the demo environment; assistant unavailable within 5 minutes; switch-back restores it. | Respond | Must | OWASP LLM10; NIST AI RMF Manage | D1 |
+| SR-44 | Assistant logs record user, organisation, conversation ID, retrieved source IDs, tool calls and guardrail outcomes; logs are classified Customer confidential, access-restricted, contain no secrets and are kept 90 days. | T-10 | 8.0, logging | Log sample contains the fields; a secrets scan of logs finds none; access policy limited to named roles. | Detect | Must | ASVS Security Logging; OWASP LLM02 | C1 |
+| SR-45 | System prompts contain no secrets, credentials or authorisation logic, on the assumption they will leak. | T-06 | 8.6 | Review checklist plus a test that publishing the system prompt grants no extra access. | Prevent | Should | OWASP LLM07 | B4 |
+| SR-46 | OIDC trust policies for deploy roles are pinned to this repository, the exact branch or GitHub environment and the expected audience; the production role can be assumed only by the release job in a protected environment with a required reviewer; changes to workflow files need code-owner review. | T-43 | Pipeline, IAM | Policy test: tokens from a fork, another branch or a pull-request workflow are refused; an unreviewed workflow change can't merge. | Prevent | Must | NIST SSDF; SLSA build track | A4, B2 |
+| SR-47 | EKS API endpoint private (or public access restricted to an allow-list); IMDSv2 required with hop limit 1 on nodes; node roles hold only node permissions; Kubernetes Pod Security Standards at "restricted" for all application namespaces (non-root, no privilege escalation, read-only root filesystem). | T-36, T-39 | EKS | CIS Amazon EKS Benchmark scan passes these items; a pod can't reach the metadata service; a privileged pod is rejected at admission. | Prevent | Must | CIS Amazon EKS Benchmark | B4 |
+| SR-48 | Kubernetes network policies deny all traffic by default; only listed flows are allowed (ingress to each API; chat to the APIs and Bedrock endpoints; pods to Aurora through the database port). | T-37 | EKS | Connectivity test: from a customer-api pod, staff-api and chat are unreachable; from chat, only the allowed destinations respond. | Prevent | Must | CIS Amazon EKS Benchmark; NIST SP 800-207 | B5 |
+| SR-49 | Only images signed by the pipeline's key and stored in Airon's ECR are admitted to the cluster; images with critical Inspector findings are blocked. | T-38 | EKS admission, ECR | Deploying an unsigned image, or one from another registry, is refused; a known-critical test image is blocked. | Prevent | Must | SLSA; CIS Amazon EKS Benchmark | A4, B4 |
+| SR-50 | Account-level S3 Block Public Access, no publicly accessible databases or EKS endpoints, enforced by SCPs where possible and checked by AWS Config rules with alerts. | T-39 | All accounts | Config rules compliant; a test attempt to make a bucket public is denied. | Prevent, detect | Must | CIS AWS Foundations Benchmark | B4, C1 |
+| SR-51 | Every API response carries `Cache-Control: no-store, private`; API traffic never passes through CloudFront. | T-21 | 2.0, 4.0, 8.0 | Automated check of response headers on every endpoint; DNS and routing review. | Prevent | Must | ASVS API and Web Service | B3 |
+| SR-53 | Dead-letter queue messages alert on-duty staff within 5 minutes; poison messages are isolated; SES bounces and complaints update recipient status; an alert fires when a window starting within 50 hours has an affected organisation without a delivered warning. | T-30 | 6.0, 7.0 | Inject a poison message: alert within 5 minutes; simulate a bounce: recipient flagged; seed an undelivered window: at-risk alert fires. | Detect, respond | Must | NCSC CAF resilience; D-08 | C1, D1 |
+| SR-54 | Staff accounts are reviewed monthly; accounts unused for 30 days are disabled; leavers are removed on their last day (FR-07); staff sign-ins from new locations alert (NFR-24). | T-24 | 3.0, 4.0 | Access review record exists each month; a dormant test account is disabled on day 31. | Prevent, detect | Must | ASVS Authentication; CIS AWS Foundations | B2 |
+| SR-56 | Demo environments use only generated seed data; demo accounts are created per demonstration with MFA and expire within 24 hours; the environment is destroyed after use, with a budget alert as backstop; staff-portal allow-listing stays on. | T-49 | Demo profile | Pre-demo checklist; seed data review; expired demo account can't sign in. | Prevent | Must | NIST SSDF (test data) | B3 |
+| SR-57 | The customer pool rejects known-breached passwords and uses adaptive authentication (risk-based challenges) on sign-in. | T-23 | 1.0 | Sign-up with a known-breached password is refused; a scripted credential-stuffing run is blocked. | Prevent | Must | ASVS Authentication; NCSC password guidance | B2 |
+| SR-58 | Backups are kept in an AWS Backup vault with vault lock, so they can't be deleted early, including by administrators. | T-41 | Backups | Attempt to delete a recovery point before expiry fails. | Prevent, respond | Should | CIS AWS Foundations | D1 |
+
+SR-52 and SR-55 are deliberately unused: those changes are tightenings of SR-15 and SR-09 (C.4), so no new IDs are needed.
+
+### C.4 Tightening of existing requirements (proposed hand-backs to the product owner)
+
+| Requirement | Proposed change | Threat |
+|---|---|---|
+| SR-09 | Verification by call-back to the contract contact on record, plus approval by a second Airon admin, before any customer admin is added or restored. | T-27 |
+| SR-15 | Add test: a notification for two affected organisations is built in separate jobs, and an automated comparison shows no content or recipient from the other organisation; recipients are re-checked against the organisation at send time. | T-18 |
+| SR-16 | Add MTA-STS and TLS reporting; DMARC aggregate reports go to a monitored mailbox. | T-28 |
+| SR-18 | Add a daily job that verifies the audit hash chain and alerts on any break. | T-46 |
+| SR-23 | Add SCPs that deny disabling or deleting CloudTrail, GuardDuty, Config and Security Hub. | T-40 |
+| SR-26 | Raise from Should to **Must**: artefacts are signed and verified at deploy (enforced by SR-49). | T-38, T-44 |
+| DR-04 (new) | Audit entries hold identifiers only, never names, emails or free text, so organisation deletion can remove the identifier-to-name mapping (decision G1). | T-47 |
+
+### C.5 Security test plan
+
+Types: **automated test** (code that asserts behaviour), **AI evaluation** (scored test set against the assistant), **scan** (tool that looks for known issues; never a pen test), **configuration check** (policy or setting verified as code), **drill** (people and process), **pen test** (independent manual testing; planned only before any production go-live, NFR-28).
+
+| Test | Requirements | Type | Where it runs | Example tool |
+|---|---|---|---|---|
+| TP-01 Authorisation matrix: every role × endpoint × own and other organisation | SR-01, SR-02, SR-30, SR-31 | Automated test | CI on every pull request | API test suite (e.g. pytest or Jest) |
+| TP-02 RLS schema and pooled-connection test | SR-29 | Automated test | CI on every pull request | pgTAP or equivalent against a test database |
+| TP-03 Live-channel fan-out and revocation | SR-10, SR-32 | Automated test | CI nightly against the demo environment | WebSocket test client |
+| TP-04 Notification two-organisation comparison | SR-15 | Automated test | CI on every pull request | Test suite with a mail sink |
+| TP-05 Inference test: customer-visible figures don't move with another customer's load | SR-03, SR-31 | Automated test | CI nightly | Simulator-driven test |
+| TP-06 Assistant red-team evaluation: cross-tenant, direct and indirect injection, poisoned documents, tool misuse, jailbreak, grounding | SR-33 to SR-38 | AI evaluation | CI on every change to prompts, models, tools, retrieval or guardrails | Evaluation harness (e.g. promptfoo or garak) with a curated Airon test set |
+| TP-07 Assistant output rendering | SR-37, SR-12 | Automated test | CI on every pull request | Browser test (e.g. Playwright) |
+| TP-08 Rate and cost limits | SR-19, SR-39 | Automated test | Demo environment before each demonstration | Load test (e.g. k6) |
+| TP-09 Model allow-list and region policy | SR-40 | Configuration check | CI on every infrastructure change | Policy simulation (IAM policy simulator) |
+| TP-10 EKS hardening and admission | SR-47, SR-49 | Scan and automated test | CI on every infrastructure change; demo environment after deploy | kube-bench (CIS EKS), admission policy tests (e.g. Kyverno), cosign verification |
+| TP-11 Network policy connectivity | SR-48 | Automated test | Demo environment after deploy | Pod-to-pod connectivity test (e.g. netassert) |
+| TP-12 Account and storage exposure | SR-23, SR-28, SR-50 | Scan | Nightly against the demo account | Prowler (CIS AWS Foundations), AWS Config |
+| TP-13 Pipeline OIDC trust | SR-24, SR-46 | Configuration check | CI on every pipeline change | IAM policy tests; branch protection check |
+| TP-14 Infrastructure-as-code and dependency scans | SR-25, SR-26 | Scan | CI on every pull request | Checkov, kube-linter, gitleaks, Semgrep, dependency audit |
+| TP-15 Web application scan | SR-12, SR-22, SR-51 | Scan | Demo environment before each demonstration | OWASP ZAP baseline scan |
+| TP-16 Notification reliability | SR-53 | Automated test and drill | Demo environment, monthly | Poison-message and bounce injection |
+| TP-17 Kill switch drill | SR-43 | Drill | Demo environment, each release | Feature flag |
+| TP-18 Knowledge-base intake | SR-36 | Automated test | CI on every pull request | Seeded test documents with hidden instructions |
+| TP-19 Independent penetration test | All musts | Pen test | Before any production go-live only | Independent tester |
+
+Agreed thresholds for TP-06 are decision QC-2.
+
+### C.6 Demo profile check
+
+Each difference in architecture v2, section 6, checked against production:
+
+| Difference | Weakens a control? | Finding |
+|---|---|---|
+| One account instead of management, log-archive and production | Partly | The audit copy shares the workload account. Object Lock compliance mode still prevents deletion, but account-level isolation of evidence is lost. Recorded as BD-1 for decision. |
+| Two AZs, one NAT gateway, one node group, Aurora writer only | No | Availability only; no security control changes. |
+| SES sandbox | No | Reduces risk (verified recipients only). |
+| EKS endpoint access for demo operators | Risk of weakening | The temptation is to open the public endpoint for convenience. SR-47 applies unchanged: use an allow-listed endpoint or a bastion through Session Manager. |
+| Demo accounts and data | Risk of weakening | Covered by SR-56. |
+| WAF, MFA, RLS, network policies, signing, Guardrails, logging, GuardDuty, Security Hub | No | Identical by design; TP-10 to TP-12 run against the demo environment to prove it. |
+
+Result: **no control is weaker in the demo profile**, except evidence isolation (BD-1), with two watch items held by SR-47 and SR-56.
+
+### C.7 Baseline items deliberately not applied
+
+| ID | Baseline item | Status | Reason | Decision |
+|---|---|---|---|---|
+| BD-1 | Separate accounts per environment | Not applied in the demo profile | D-12: demo runs in one account for cost and set-up time | Charlie (QC-4) |
+| BD-2 | Human approval for state-changing AI actions | Not applicable | The assistants have no state-changing tools (QA-4) | None needed |
+| BD-3 | File-upload controls for customers | Not applicable | Customers can't upload files in release one | None needed |
+| BD-4 | Provider confirmation that prompts and outputs aren't used for training | Pending | To be confirmed in the AWS service terms for Bedrock before build; no claim made until confirmed | Spike, with G4 |
+| BD-5 | Penetration test | Not applied to the demo | Planned only before any production go-live (NFR-28); the demo is never described as pen-tested | Recorded |
+
+---
 
 ## Stage D: Challenge, risk and hand-backs
 
