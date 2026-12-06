@@ -29,6 +29,7 @@
 | v1 | First draft: 32 FR, 19 NFR, 8 assumptions. |
 | v2 | Enterprise architect challenge log applied (RC-01 to RC-14): decisions D-07 to D-10; FR-33 to FR-38; DR-01 to DR-03; NFR-20 to NFR-22; role–permission matrix; data classification. |
 | v3 | AI Security Engineer review merged: security principles SP-01 to SP-12; security requirements SR-01 to SR-28; security NFRs NFR-23 to NFR-28; security decisions Q1 to Q4 added as open; Jira epic column added. |
+| v3.1 | 6 Dec 2026: decisions D-11 (EKS and a varied stack), D-12 (production designed and coded in full; only the demo environment is deployed) and D-13 (Bedrock chatbot and LLM in the full design; build timing open) added. D-10, NFR-01, NFR-11, NFR-17 and NFR-20 to be reworded in v4 alongside architecture v2. |
 
 ---
 
@@ -45,7 +46,10 @@
 | D-07 | Customers see plant **availability** only (generators running, % of capacity available), never plant output in MW or any figure from which another customer's load can be worked out. |
 | D-08 | "Warned" means a warning was **delivered** (email accepted without bounce, or in-app message stored) to at least one alert recipient at the customer at least 48 hours before the window starts. Bounced or failed messages don't count. |
 | D-09 | The Airon admin maintains the supply topology (which generators and feeds supply each customer). The system suggests affected customers for maintenance and outages; the operator confirms. |
-| D-10 | Two environments: **dev** (£50 a month idle ceiling, no availability target) and **production** (availability and recovery targets apply). Separate AWS accounts. |
+| D-10 | Two environments (deployment superseded by D-12): **dev** (£50 a month idle ceiling, no availability target) and **production** (availability and recovery targets apply). Separate AWS accounts. |
+| D-11 | The customer and staff APIs run on Amazon EKS. The stack is deliberately varied, with one platform per kind of workload, each justified by an ADR: EKS for long-running APIs, Kinesis for readings, WebSockets for live screens, Lambda with SQS and SES for event-driven work, Aurora PostgreSQL for data. |
+| D-12 | All design and code is for full production. Environments differ only by configuration (same infrastructure modules). Only the **demo** environment is deployed, on demand, for demonstrations; production is defined in code but not run. Security controls never differ between environments. |
+| D-13 | The **AI chatbot (LLM) on Amazon Bedrock** is part of the full design: a chat assistant in the customer website (and a staff variant in the admin portal) answering supply, maintenance, outage and safety questions. It uses a Bedrock model, a Bedrock knowledge base with retrieval filtered server-side by customer organisation (SP-10, DR-01), Bedrock Guardrails, and read-only tools scoped to the caller's organisation. Build timing is Charlie's call: D-02 still excludes the chatbot from the release-one build. |
 
 ## Open assumptions and decisions
 
