@@ -14,4 +14,5 @@ Whenever a change in this repo is one students should mirror in their own projec
 
 - Design and code are for full production; only the demo environment is deployed (D-12). Security never differs between environments.
 - Never deploy or delete cloud resources without an explicit go for that run.
+- Presentation: no emojis or decorative symbols anywhere; neutral, factual tone; tables over charts; restrained diagram palette with red dashed lines only for trust boundaries (student prompt 03).
 - British English. Documents are named `YYYY-MM-DD_topic_vN`.
