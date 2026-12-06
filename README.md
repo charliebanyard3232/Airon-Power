@@ -2,7 +2,7 @@
 
 Live supply status, 48-hour maintenance warnings and outage tracking for the industrial customers of a power generator, with a staff admin portal and an AI assistant. Designed security-first on AWS.
 
-![Status](https://img.shields.io/badge/status-architecture%20v1%20in%20review-orange)
+![Status](https://img.shields.io/badge/status-architecture%20v2%20in%20review-orange)
 ![AWS](https://img.shields.io/badge/AWS-eu--west--2-232F3E?logo=amazonwebservices&logoColor=white)
 ![Amazon EKS](https://img.shields.io/badge/Amazon%20EKS-Kubernetes-326CE5?logo=kubernetes&logoColor=white)
 ![Terraform](https://img.shields.io/badge/IaC-Terraform-7B42BC?logo=terraform&logoColor=white)
@@ -61,6 +61,7 @@ flowchart LR
             CW["Customer website"]
             CID["Customer identity<br/>MFA"]
             CAPI["Customer API<br/>organisation from token only"]
+            LIVE["Live updates<br/>WebSocket, bound to customer"]
         end
         subgraph SS["Staff side"]
             AP["Admin portal"]
@@ -73,7 +74,7 @@ flowchart LR
             LLM["Foundation model"]
             KB[("Knowledge base<br/>filtered by customer")]
         end
-        ING["Readings ingestion"]
+        ING["Readings ingestion<br/>Kinesis"]
         NOT["Notification service<br/>per customer, per recipient"]
         subgraph DATA["Data tier"]
             DB[("PostgreSQL<br/>row-level security")]
@@ -92,6 +93,8 @@ flowchart LR
     NOT --> DB
     NOT --> MAIL
     SIM -- "one-way" --> ING --> DB
+    ING --> LIVE
+    CU --> LIVE
     CW -- "chat" --> CHAT
     AP -- "chat" --> CHAT
     CHAT --> GR --> LLM
@@ -103,7 +106,7 @@ flowchart LR
     classDef svc fill:#f1f5f9,stroke:#334155,color:#0f172a
     classDef store fill:#ffffff,stroke:#334155,color:#0f172a
     classDef ext fill:#ffffff,stroke:#64748b,color:#0f172a
-    class CW,CID,CAPI,AP,SID,SAPI,CHAT,GR,LLM,ING,NOT svc
+    class CW,CID,CAPI,AP,SID,SAPI,CHAT,GR,LLM,ING,NOT,LIVE svc
     class DB,AUD,KB store
     class CU,ST,SIM,MAIL ext
     style AWS fill:#fafafa,stroke:#334155,color:#0f172a
@@ -116,7 +119,7 @@ flowchart LR
     style PLANT fill:#ffffff,stroke:#b91c1c,stroke-width:2px,stroke-dasharray:6 4,color:#0f172a
 ```
 
-Red dashed boundaries mark changes of trust. The AI zone is its own boundary, so model output is treated as untrusted. Full data flow diagrams (level 0, level 1 and three level 2 views) and the AWS high-level design are in [`docs/architecture`](docs/architecture/2026-12-06_dfd-and-hld_v1.md).
+Red dashed boundaries mark changes of trust. The AI zone is its own boundary, so model output is treated as untrusted. Full data flow diagrams (level 0, level 1 and four level 2 views, including the AI assistant), the AWS high-level design, deployment profiles and 20 architecture decision records are in [`docs/architecture`](docs/architecture/2026-12-06_dfd-and-hld_v2.md).
 
 ## Technology
 
@@ -268,13 +271,13 @@ Every requirement has a priority, a status and a testable acceptance criterion. 
 | Stage | Method | Status |
 |---|---|---|
 | Requirements | Product owner: users, role-permission matrix, functional, non-functional and security requirements | Draft v3.1 |
-| Architecture | Enterprise architect (TOGAF ADM): DFDs, HLD, ADRs, traceability | v1 in review; v2 in progress |
+| Architecture | Enterprise architect (TOGAF ADM): DFDs, HLD, ADRs, deployment profiles, traceability | v2 in review |
 | Threat model | Secure design: STRIDE, LINDDUN, OWASP LLM Top 10, MITRE ATLAS | Next |
 | Backlog | Epics and stories traced to requirement IDs | Not started |
 | Build and test | Infrastructure as code, services, separation and authorisation-matrix tests | Not started |
 | Demonstration | On-demand demo environment with a scripted walkthrough | Not started |
 
-Architecture v2 moves the APIs to EKS and adds the AI assistant and the demo environment (decisions D-11 to D-13). Nothing is built until secure design has reviewed the architecture.
+Architecture v2 puts the APIs and the chat service on EKS, adds the AI assistant and defines the demo deployment profile (decisions D-11 to D-13). Nothing is built until secure design has reviewed the architecture.
 
 ## Repository
 
@@ -283,11 +286,12 @@ docs/
 ├── requirements/
 │   └── requirements.md              Release-one requirements (draft v3.1)
 ├── architecture/
-│   ├── 2026-12-06_dfd-and-hld_v1.md DFDs, HLD, ADRs, traceability
+│   ├── 2026-12-06_dfd-and-hld_v2.md DFDs, HLD, ADRs, deployment profiles (current)
+│   ├── 2026-12-06_dfd-and-hld_v1.md Superseded; kept for history
 │   └── diagrams/                    Editable draw.io files and PNG previews
 └── student-prompts/                 Prompts for parallel student projects
 ```
 
 ## Status
 
-Architecture in review. This project is designed for production and is deployed on demand for demonstration only. It does not run a live service and has no real customers.
+Architecture v2 in review. This project is designed for production and is deployed on demand for demonstration only. It does not run a live service and has no real customers.

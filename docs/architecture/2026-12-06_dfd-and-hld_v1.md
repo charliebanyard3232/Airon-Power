@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Version | v1, 6 Dec 2026 |
+| Version | v1, 6 Dec 2026. **Superseded by [v2](2026-12-06_dfd-and-hld_v2.md)**; kept for history. |
 | Author | Enterprise architect |
 | Input | `docs/requirements/requirements.md` (draft v3, 22 Nov 2026) |
 | Status | **Draft for review. Not signed off.** Secure design has not threat-modelled this yet. No code or infrastructure is to be built from it. |
